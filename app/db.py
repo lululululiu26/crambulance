@@ -45,3 +45,46 @@ def init_db():
 
     conn.commit()
     conn.close()
+
+def add_session(course, topic, planned_minutes, actual_minutes, start_time, focus, started_late):
+    conn = get_connection()
+    conn.execute(
+        """INSERT INTO sessions
+           (course, topic, planned_minutes, actual_minutes, start_time, focus, started_late)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (course, topic, planned_minutes, actual_minutes, start_time, focus, int(started_late)),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_sessions():
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM sessions ORDER BY start_time DESC").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+
+def add_deadline(course, title, kind, due_date, material_amount, material_unit, difficulty):
+    conn = get_connection()
+    conn.execute(
+        """INSERT INTO deadlines
+           (course, title, kind, due_date, material_amount, material_unit, difficulty)
+           VALUES (?, ?, ?, ?, ?, ?, ?)""",
+        (course, title, kind, due_date, material_amount, material_unit, difficulty),
+    )
+    conn.commit()
+    conn.close()
+
+
+def get_deadlines():
+    conn = get_connection()
+    rows = conn.execute("SELECT * FROM deadlines ORDER BY due_date").fetchall()
+    conn.close()
+    return [dict(r) for r in rows]
+
+def delete_session(session_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
+    conn.commit()
+    conn.close()
