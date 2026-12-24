@@ -12,7 +12,7 @@ tab_session, tab_deadline = st.tabs(["📝 Log a session", "📅 Deadlines"])
 
 # ---------- 学习记录 ----------
 with tab_session:
-    with st.form("session_form", clear_on_submit=True):
+    with st.form("session_form", clear_on_submit=True): # makes sure streamlit only re-runs main after everything in here after user presses save. otherwise main re-runs every time user does something
         course = st.text_input("Course", placeholder="STA 131A", key="s_course")
         topic = st.text_input("Topic (optional)", key="s_topic")
         col1, col2 = st.columns(2)
@@ -43,7 +43,7 @@ with tab_session:
             choice = st.selectbox("Pick one", list(options.keys()), key="s_delete_pick")
             if st.button("Delete", key="s_delete_btn"):
                 delete_session(options[choice])
-                st.rerun()
+                st.rerun() # reruns so the deleted session actually disappears from user's screen after removal from database
 
 # ---------- 截止日期 ----------
 with tab_deadline:

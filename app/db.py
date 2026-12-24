@@ -52,7 +52,7 @@ def add_session(course, topic, planned_minutes, actual_minutes, start_time, focu
         """INSERT INTO sessions
            (course, topic, planned_minutes, actual_minutes, start_time, focus, started_late)
            VALUES (?, ?, ?, ?, ?, ?, ?)""",
-        (course, topic, planned_minutes, actual_minutes, start_time, focus, int(started_late)),
+        (course, topic, planned_minutes, actual_minutes, start_time, focus, int(started_late)), # int converts bool to 0 and 1. works without converting in python but it's there for easier distinction
     )
     conn.commit()
     conn.close()
