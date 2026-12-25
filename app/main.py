@@ -3,7 +3,15 @@ from datetime import date, datetime, time
 import streamlit as st
 from db import init_db, add_session, get_sessions, add_deadline, get_deadlines, delete_session
 
+from model import train_model, predict_hours, to_lectures
+from planner import late_rate, start_by
+
 init_db()
+@st.cache_resource
+def load_model():
+    return train_model()
+
+model, columns = load_model()
 
 st.title("🚑 Crambulance")
 st.write("Emergency care for crammers.")
@@ -66,4 +74,30 @@ with tab_deadline:
             st.success(f"Saved: {title} ({d_course}) on {due}")
 
     st.subheader("Upcoming deadlines")
-    st.dataframe(get_deadlines())
+    
+    deadlines = get_deadlines()
+    if deadlines:
+        rate = late_rate(get_sessions())
+        st.metric("🚑 Cram-o-meter", f"{rate:.0%}",
+                  help="How often you start later than planned. The start-by date adds this share of extra days as a buffer.")
+
+        today = date.today()
+        rows = []
+        for d in deadlines:
+            due = date.fromisoformat(d["due_date"])
+            hours = predict_hours(model, columns, d["course"],
+                                  to_lectures(d["material_amount"], d["material_unit"]),
+                                  d["difficulty"], (due - today).days)
+            start, days_needed, buffer_days = start_by(due, hours, rate)
+            days_until = (start - today).days
+            rows.append({
+                "course": d["course"],
+                "title": d["title"],
+                "due": d["due_date"],
+                "predicted hours": round(hours, 1),
+                "study days": days_needed,
+                "buffer days": buffer_days,
+                "start by": start.isoformat(),
+                "status": "🚨 start now" if days_until <= 0 else f"{days_until} days left",
+            })
+        st.dataframe(rows)
