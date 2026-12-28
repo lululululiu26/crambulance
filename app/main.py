@@ -5,7 +5,8 @@ import streamlit as st
 from db import init_db, add_session, get_sessions, add_deadline, get_deadlines, delete_session
 
 from model import train_model, predict_hours, to_lectures
-from planner import late_rate, start_by
+from planner import late_rate, start_by, build_plan
+from dashboard import show_dashboard
 
 init_db()
 @st.cache_resource
@@ -17,7 +18,7 @@ model, columns = load_model()
 st.title("🚑 Crambulance")
 st.write("Emergency care for crammers.")
 
-tab_session, tab_deadline, tab_report = st.tabs(["📝 Log a session", "📅 Deadlines", "📊 Report"])
+tab_dashboard, tab_session, tab_deadline, tab_report = st.tabs(["🏠 Dashboard", "📝 Log a session", "📅 Deadlines", "📊 Report"])
 
 # ---------- 学习记录 ----------
 with tab_session:
@@ -74,34 +75,19 @@ with tab_deadline:
             add_deadline(d_course, title, kind, due.isoformat(), amount, unit, difficulty)
             st.success(f"Saved: {title} ({d_course}) on {due}")
 
+    # 放在两个表单都处理完之后才算：刚存的 session / deadline 马上就会被算进去
+    # Dashboard 也用这里的 rate 和 plan，所以 with tab_dashboard 要一直放在这段下面
+    sessions = get_sessions()
+    rate, plan = build_plan(get_deadlines(), sessions, model, columns, date.today())
     st.subheader("Upcoming deadlines")
     
-    deadlines = get_deadlines()
-    if deadlines:
-        rate = late_rate(get_sessions())
+    if plan:
         st.metric("🚑 Cram-o-meter", f"{rate:.0%}",
                   help="How often you start later than planned. The start-by date adds this share of extra days as a buffer.")
-
-        today = date.today()
-        rows = []
-        for d in deadlines:
-            due = date.fromisoformat(d["due_date"])
-            hours = predict_hours(model, columns, d["course"],
-                                  to_lectures(d["material_amount"], d["material_unit"]),
-                                  d["difficulty"], (due - today).days)
-            start, days_needed, buffer_days = start_by(due, hours, rate)
-            days_until = (start - today).days
-            rows.append({
-                "course": d["course"],
-                "title": d["title"],
-                "due": d["due_date"],
-                "predicted hours": round(hours, 1),
-                "study days": days_needed,
-                "buffer days": buffer_days,
-                "start by": start.isoformat(),
-                "status": "🚨 start now" if days_until <= 0 else f"{days_until} days left",
-            })
-        st.dataframe(rows)
+        st.dataframe(plan, hide_index=True)
 
 with tab_report:
     show_report(get_sessions())
+
+with tab_dashboard:
+    show_dashboard(sessions, rate, plan)
