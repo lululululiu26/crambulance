@@ -1,4 +1,5 @@
 from datetime import date, datetime, time
+from report import show_report
 
 import streamlit as st
 from db import init_db, add_session, get_sessions, add_deadline, get_deadlines, delete_session
@@ -16,7 +17,7 @@ model, columns = load_model()
 st.title("🚑 Crambulance")
 st.write("Emergency care for crammers.")
 
-tab_session, tab_deadline = st.tabs(["📝 Log a session", "📅 Deadlines"])
+tab_session, tab_deadline, tab_report = st.tabs(["📝 Log a session", "📅 Deadlines", "📊 Report"])
 
 # ---------- 学习记录 ----------
 with tab_session:
@@ -101,3 +102,6 @@ with tab_deadline:
                 "status": "🚨 start now" if days_until <= 0 else f"{days_until} days left",
             })
         st.dataframe(rows)
+
+with tab_report:
+    show_report(get_sessions())
