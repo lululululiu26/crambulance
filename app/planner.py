@@ -3,6 +3,8 @@ from datetime import date, timedelta
 
 from model import predict_hours, to_lectures
 
+from personalize import time_factor
+
 DAILY_HOURS = 3  # 一天最多学几个小时，先定 3
 
 
@@ -30,9 +32,11 @@ def build_plan(deadlines, sessions, model, columns, today):
     rows = []
     for d in deadlines:
         due = date.fromisoformat(d["due_date"])
-        hours = predict_hours(model, columns, d["course"],
-                              to_lectures(d["material_amount"], d["material_unit"]),
-                              d["difficulty"], (due - today).days)
+        general = predict_hours(model, columns, d["course"],
+                                to_lectures(d["material_amount"], d["material_unit"]),
+                                d["difficulty"], (due - today).days)
+        factor = time_factor(sessions, d["course"])
+        hours = general * factor   # 通用模型 × 你的个人系数
         start, days_needed, buffer_days = start_by(due, hours, rate)
         days_until = (start - today).days
 
@@ -47,6 +51,8 @@ def build_plan(deadlines, sessions, model, columns, today):
             "course": d["course"],
             "title": d["title"],
             "due": d["due_date"],
+            "general hours": round(general, 1),
+            "your factor": f"×{factor:.2f}",
             "predicted hours": round(hours, 1),
             "study days": days_needed,
             "buffer days": buffer_days,
