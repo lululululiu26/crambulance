@@ -224,3 +224,5 @@ __marimo__/
 
 # Crambulance local database
 data/*.db
+
+# streamlit run app/main.py

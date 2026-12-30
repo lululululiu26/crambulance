@@ -33,7 +33,7 @@ def to_lectures(amount, unit):
 
 def predict_hours(model, columns, course, lectures, difficulty, days_left):
     row = pd.DataFrame([{
-        "course": course,
+        "course": course.strip().upper(),   # "ecs 120" 和 " ECS 120 " 都算成 "ECS 120"
         "lectures": max(lectures, 0.5),  # log(0) 会爆炸，至少算半个 lecture
         "difficulty": difficulty,
         "days_left": days_left,

@@ -88,3 +88,22 @@ def delete_session(session_id):
     conn.execute("DELETE FROM sessions WHERE id = ?", (session_id,))
     conn.commit()
     conn.close()
+
+def update_session(session_id, course, topic, planned_minutes, actual_minutes, start_time, focus, started_late):
+    conn = get_connection()
+    conn.execute(
+        """UPDATE sessions
+           SET course = ?, topic = ?, planned_minutes = ?, actual_minutes = ?,
+               start_time = ?, focus = ?, started_late = ?
+           WHERE id = ?""",
+        (course, topic, planned_minutes, actual_minutes, start_time, focus, int(started_late), session_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def delete_deadline(deadline_id):
+    conn = get_connection()
+    conn.execute("DELETE FROM deadlines WHERE id = ?", (deadline_id,))
+    conn.commit()
+    conn.close()
